@@ -7,7 +7,7 @@
  * one y-axis only; a legend whenever there are two or more series; hover tooltips on every
  * mark; thin marks with 4px rounded data ends; recessive grid; text never wears series colour.
  */
-import { useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { useId, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import {
   Area,
   AreaChart,
@@ -27,8 +27,8 @@ import {
 import { formatCompact, formatNumber } from "@/lib/format";
 import type { ChartData, ChartSpec } from "@/lib/types";
 
-const TOKENS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--chart-7", "--chart-8", "--border", "--fg-subtle", "--fg-muted", "--surface", "--fg"] as const;
-const FALLBACK = "#257de0|#f47230|#00b894|#f2a600|#ee7fac|#008a17|#6a4ce2|#ec4647|#e3e6ec|#646c7e|#5b6475|#ffffff|#121722";
+const TOKENS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6", "--chart-7", "--chart-8", "--grid", "--fg-subtle", "--fg-muted", "--surface", "--fg"] as const;
+const FALLBACK = "#257de0|#f47230|#00b894|#f2a600|#ee7fac|#008a17|#6a4ce2|#ec4647|#eef0f4|#646c7e|#5b6475|#ffffff|#121722";
 
 function subscribe(cb: () => void) {
   const obs = new MutationObserver(cb);
@@ -142,8 +142,8 @@ function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="min-w-36 rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-md">
-      <div className="mb-1 font-medium text-fg">{title ?? formatX(label, grain)}</div>
+    <div className="min-w-36 rounded-lg border border-border bg-surface/95 px-3 py-2 text-xs shadow-md backdrop-blur-sm">
+      <div className="mb-1.5 border-b border-border/70 pb-1.5 font-medium text-fg">{title ?? formatX(label, grain)}</div>
       <ul className="space-y-0.5">
         {payload.map((p, i) => (
           <li key={i} className="flex items-center gap-2">
@@ -160,10 +160,10 @@ function ChartTooltip({
 export function Legend({ items }: { items: { name: string; color: string }[] }) {
   if (items.length < 2) return null;
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 px-1 pb-2 text-xs text-muted" aria-label="Legend">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 px-1 pb-3 text-xs text-muted" aria-label="Legend">
       {items.map((it) => (
         <li key={it.name} className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[3px]" style={{ background: it.color }} aria-hidden />
+          <span className="size-2 rounded-full" style={{ background: it.color }} aria-hidden />
           {it.name}
         </li>
       ))}
@@ -174,11 +174,11 @@ export function Legend({ items }: { items: { name: string; color: string }[] }) 
 export function StatCards({ data }: { data: ChartData }) {
   const row = data.rows[0] ?? [];
   return (
-    <div className="grid h-full auto-rows-fr grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3 p-1">
+    <div className="grid h-full auto-rows-fr grid-cols-[repeat(auto-fit,minmax(140px,1fr))] divide-x divide-border/70">
       {data.meta.measures.map((m, i) => (
-        <div key={m} className="flex flex-col justify-center rounded-lg border border-border bg-surface-2/40 px-4 py-3">
-          <div className="truncate text-xs text-muted">{m}</div>
-          <div className="mt-1 truncate text-2xl font-semibold tracking-tight tabular-nums" data-testid="stat-value">
+        <div key={m} className="flex min-w-0 flex-col justify-center px-2 py-1 first:pl-1 [&:not(:first-child)]:pl-4">
+          <div className="truncate text-xs font-medium text-muted">{m}</div>
+          <div className="mt-1 truncate text-3xl font-semibold tracking-tight tabular-nums" data-testid="stat-value">
             {fmtValue(row[i])}
           </div>
         </div>
@@ -190,6 +190,7 @@ export function StatCards({ data }: { data: ChartData }) {
 export function ChartView({ data, spec, height = "100%" }: { data: ChartData; spec: ChartSpec; height?: number | `${number}%` }) {
   const theme = useChartTheme();
   const shaped = useMemo(() => shape(data), [data]);
+  const gradId = useId().replace(/:/g, "");
   const o = spec.options ?? {};
   const grain = spec.grain ?? "none";
 
@@ -231,7 +232,7 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
   );
   const tooltip = (title?: (p: unknown) => string) => (
     <Tooltip
-      cursor={{ fill: theme.grid, fillOpacity: 0.5, stroke: theme.axis, strokeWidth: 1 }}
+      cursor={{ fill: theme.grid, fillOpacity: 0.7, stroke: theme.axis, strokeWidth: 1, strokeDasharray: "3 3" }}
       content={(p) => <ChartTooltip {...(p as object)} grain={grain} title={title?.(p)} />}
       isAnimationActive={false}
     />
@@ -249,7 +250,7 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
           const pl = (p as { payload?: { payload?: { __x: number; end: number } }[] }).payload?.[0]?.payload;
           return pl ? `${formatTick(pl.__x)} – ${formatTick(pl.end)}` : "";
         })}
-        <Bar dataKey="count" name="Rows" fill={color(0)} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="count" name="Rows" fill={color(0)} radius={[3, 3, 0, 0]} isAnimationActive={false} />
       </BarChart>,
       [],
     );
@@ -265,7 +266,7 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
     const temporalX = typeof data.rows[0]?.[0] === "string";
     return wrap(
       <ScatterChart margin={margin}>
-        <CartesianGrid stroke={theme.grid} />
+        <CartesianGrid stroke={theme.grid} vertical={false} />
         <XAxis
           {...axisProps}
           type="number"
@@ -276,7 +277,7 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
           label={xLabel}
         />
         <YAxis {...axisProps} axisLine={false} type="number" dataKey="y" name={spec.y[0]?.field ?? "y"} width={56} tickFormatter={(v: number) => formatCompact(v)} domain={["auto", "auto"]} />
-        <ZAxis range={[64, 64]} />
+        <ZAxis range={[28, 28]} />
         <Tooltip
           isAnimationActive={false}
           cursor={{ stroke: theme.axis, strokeDasharray: "3 3" }}
@@ -295,7 +296,7 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
         {[...names.entries()]
           .sort(([, a], [, b]) => (a === OTHER ? -1 : b === OTHER ? 1 : 0))
           .map(([i, n]) => (
-            <Scatter key={n} name={n} data={groups.get(n)} fill={colorFor(n, i)} stroke={theme.surface} strokeWidth={1} fillOpacity={0.8} isAnimationActive={false} />
+            <Scatter key={n} name={n} data={groups.get(n)} fill={colorFor(n, i)} stroke="none" fillOpacity={0.55} isAnimationActive={false} />
           ))}
       </ScatterChart>,
       names.map((n, i) => ({ name: n, color: colorFor(n, i) })),
@@ -321,7 +322,8 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
             dataKey={k}
             name={shaped.labels[k]}
             stroke={colorFor(k, i)}
-            strokeWidth={2}
+            strokeWidth={1.75}
+            strokeLinejoin="round"
             dot={shaped.rows.length <= 2 ? { r: 4, fill: colorFor(k, i), stroke: theme.surface, strokeWidth: 2 } : false}
             activeDot={{ r: 4, stroke: theme.surface, strokeWidth: 2 }}
             connectNulls={false}
@@ -335,6 +337,14 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
   if (data.meta.type === "area") {
     return wrap(
       <AreaChart data={shaped.rows} margin={margin}>
+        <defs>
+          {shaped.keys.map((k, i) => (
+            <linearGradient key={k} id={`${gradId}-${i}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={colorFor(k, i)} stopOpacity={stacked ? 0.5 : 0.28} />
+              <stop offset="100%" stopColor={colorFor(k, i)} stopOpacity={stacked ? 0.3 : 0.02} />
+            </linearGradient>
+          ))}
+        </defs>
         {grid}
         {xAxis}
         {yAxis}
@@ -346,9 +356,9 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
             dataKey={k}
             name={shaped.labels[k]}
             stroke={colorFor(k, i)}
-            strokeWidth={2}
-            fill={colorFor(k, i)}
-            fillOpacity={stacked ? 0.55 : 0.14}
+            strokeWidth={1.75}
+            fill={`url(#${gradId}-${i})`}
+            fillOpacity={1}
             stackId={stacked ? "s" : undefined}
             activeDot={{ r: 4, stroke: theme.surface, strokeWidth: 2 }}
             isAnimationActive={false}
@@ -362,7 +372,7 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
   const horizontal = o.orientation === "horizontal";
   const n = shaped.keys.length;
   return wrap(
-    <BarChart data={shaped.rows} margin={margin} layout={horizontal ? "vertical" : "horizontal"} barGap={2} barCategoryGap="22%">
+    <BarChart data={shaped.rows} margin={margin} layout={horizontal ? "vertical" : "horizontal"} barGap={2} barCategoryGap="28%">
       <CartesianGrid stroke={theme.grid} vertical={horizontal} horizontal={!horizontal} />
       {horizontal ? (
         <>
@@ -387,7 +397,7 @@ export function ChartView({ data, spec, height = "100%" }: { data: ChartData; sp
             fill={colorFor(k, i)}
             stackId={stacked ? "s" : undefined}
             radius={r}
-            maxBarSize={56}
+            maxBarSize={44}
             stroke={stacked ? theme.surface : undefined}
             strokeWidth={stacked ? 1 : 0}
             isAnimationActive={false}

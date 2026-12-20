@@ -152,14 +152,14 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
     return (
       <div key={item.i} className="h-full" data-testid="dashboard-tile">
         <Card className={cn("flex h-full flex-col overflow-hidden", editing && "ring-1 ring-accent/30")}>
-          <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
+          <div className="flex items-center gap-1.5 border-b border-border/70 py-2 pr-2 pl-4">
             {editing ? (
               <span className="drag-handle -ml-1 cursor-grab text-subtle active:cursor-grabbing" aria-label="Drag to move">
                 <GripVertical className="size-4" />
               </span>
             ) : null}
             {c ? (
-              <Link href={`/charts/${c.id}`} className="min-w-0 flex-1 truncate text-[13px] font-medium hover:text-accent">
+              <Link href={`/charts/${c.id}`} className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight hover:text-accent">
                 {c.spec.options?.title || c.name}
               </Link>
             ) : (
@@ -173,7 +173,7 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
               <ExportMenu source={{ kind: "chart", chart_id: c.id }} size="sm" label="" />
             ) : null}
           </div>
-          <div className="min-h-0 flex-1 p-3">{c ? <SavedChartBody chart={c} filters={activeFilters} refreshKey={refreshKey} /> : null}</div>
+          <div className="min-h-0 flex-1 px-4 pt-3 pb-3">{c ? <SavedChartBody chart={c} filters={activeFilters} refreshKey={refreshKey} /> : null}</div>
         </Card>
       </div>
     );
@@ -226,7 +226,7 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
           </>
         }
       />
-      <div className="border-b border-border bg-surface px-5 py-2" data-testid="dashboard-filters">
+      <div className="border-b border-border bg-surface px-6 py-2" data-testid="dashboard-filters">
         <div className="flex flex-wrap items-start gap-3">
           <span className="pt-1.5 text-xs font-medium text-muted">Filters</span>
           <div className="min-w-0 flex-1">

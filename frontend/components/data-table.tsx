@@ -40,7 +40,8 @@ export function DataTable({
           </div>
         ),
         accessorFn: (r) => r[i],
-        size: Math.min(320, Math.max(110, c.name.length * 8 + 70)),
+        // Room for the type icon, the name and the type tag, so headers are not truncated by default.
+        size: Math.min(360, Math.max(120, Math.round(c.name.length * 7.5 + shortType(c.type).length * 6.5 + 60))),
         meta: { kind: typeKind(c.type) },
       })),
     [columns],
@@ -64,7 +65,7 @@ export function DataTable({
 
   return (
     <div ref={parentRef} tabIndex={0} role="region" aria-label={ariaLabel} className={cn("scroll-thin relative overflow-auto focus-visible:outline-2 focus-visible:outline-[var(--ring)]", className)}>
-      <table role="grid" aria-label={ariaLabel} aria-rowcount={rows.length} className="tabular border-separate border-spacing-0 text-[12.5px]" style={{ width: totalWidth, minWidth: "100%" }}>
+      <table role="grid" aria-label={ariaLabel} aria-rowcount={rows.length} className="tabular table-fixed border-separate border-spacing-0 text-[12.5px]" style={{ width: totalWidth, minWidth: "100%" }}>
         <thead className="sticky top-0 z-10">
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id}>
@@ -85,6 +86,8 @@ export function DataTable({
                   />
                 </th>
               ))}
+              {/* Filler absorbs spare width so data columns keep their sizes on wide screens. */}
+              <th aria-hidden className="border-b border-border bg-surface-2" />
             </tr>
           ))}
         </thead>
@@ -114,6 +117,7 @@ export function DataTable({
                     </td>
                   );
                 })}
+                <td aria-hidden className="border-b border-border group-hover:bg-surface-2" />
               </tr>
             );
           })}

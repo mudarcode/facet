@@ -81,26 +81,56 @@ export function HomeView() {
         }
       />
       <div className="scroll-thin flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl space-y-5 p-5">
+        <div className="mx-auto max-w-6xl space-y-5 p-5 md:p-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Datasets" value={formatCompact(s?.datasets ?? data?.total ?? null)} sub={`${formatCompact(rows)} rows · ${formatBytes(bytes)} Parquet`} />
-            <Stat label="Saved queries" value={formatCompact(s?.saved_queries ?? null)} href="/sql" />
-            <Stat label="Charts" value={formatCompact(s?.charts ?? null)} href="/charts" />
-            <Stat label="Dashboards" value={formatCompact(s?.dashboards ?? null)} href="/dashboards" />
+            <Stat icon={Database} label="Datasets" value={formatCompact(s?.datasets ?? data?.total ?? null)} sub={`${formatCompact(rows)} rows · ${formatBytes(bytes)} Parquet`} href="/datasets" />
+            <Stat icon={FileCode2} label="Saved queries" value={formatCompact(s?.saved_queries ?? null)} href="/sql" />
+            <Stat icon={BarChart3} label="Charts" value={formatCompact(s?.charts ?? null)} href="/charts" />
+            <Stat icon={LayoutDashboard} label="Dashboards" value={formatCompact(s?.dashboards ?? null)} href="/dashboards" />
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-            <Card>
-              <CardHeader>
-                <CardTitle>Dataset library</CardTitle>
-                <Link href="/datasets" className="flex items-center gap-1 text-xs font-medium text-muted hover:text-accent">
-                  View all <ArrowRight className="size-3" />
-                </Link>
-              </CardHeader>
-              <DatasetList onUpload={() => setUploadOpen(true)} limit={8} />
-            </Card>
+          <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
+            <div className="min-w-0 space-y-5">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Dataset library</CardTitle>
+                  <Link href="/datasets" className="flex items-center gap-1 text-xs font-medium text-muted hover:text-accent">
+                    View all <ArrowRight className="size-3" />
+                  </Link>
+                </CardHeader>
+                <DatasetList onUpload={() => setUploadOpen(true)} limit={8} />
+              </Card>
 
-            <Card className="self-start">
+            <div className="grid gap-5 md:grid-cols-2">
+              <ShortList
+                title="Dashboards"
+                icon={LayoutDashboard}
+                href="/dashboards"
+                empty="No dashboards yet"
+                newHref="/dashboards"
+                items={dashboards.data?.items.slice(0, 5).map((d) => ({
+                  id: d.id,
+                  href: `/dashboards/${d.id}`,
+                  name: d.name,
+                  meta: `${d.layout.length} charts · ${formatRelative(d.updated_at)}`,
+                }))}
+              />
+              <ShortList
+                title="Saved queries"
+                icon={FileCode2}
+                href="/sql"
+                empty="No saved queries yet"
+                newHref="/sql"
+                items={saved.data?.items.slice(0, 5).map((q) => ({
+                  id: q.id,
+                  href: `/sql?saved=${q.id}`,
+                  name: q.name,
+                  meta: formatRelative(q.updated_at),
+                }))}
+              />
+            </div>
+            </div>
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Activity className="size-4 text-muted" /> Recent activity
@@ -121,7 +151,7 @@ export function HomeView() {
                       const body = (
                         <>
                           <Icon className="mt-0.5 size-3.5 shrink-0 text-subtle" />
-                          <span className="min-w-0 flex-1 text-[13px] leading-snug">{e.summary}</span>
+                          <span className="min-w-0 flex-1 truncate text-[13px] leading-snug" title={e.summary}>{e.summary}</span>
                           <time className="shrink-0 text-[11px] text-subtle" dateTime={e.created_at}>
                             {formatRelative(e.created_at)}
                           </time>
@@ -145,35 +175,6 @@ export function HomeView() {
                 )}
               </div>
             </Card>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <ShortList
-              title="Dashboards"
-              icon={LayoutDashboard}
-              href="/dashboards"
-              empty="No dashboards yet"
-              newHref="/dashboards"
-              items={dashboards.data?.items.slice(0, 5).map((d) => ({
-                id: d.id,
-                href: `/dashboards/${d.id}`,
-                name: d.name,
-                meta: `${d.layout.length} charts · ${formatRelative(d.updated_at)}`,
-              }))}
-            />
-            <ShortList
-              title="Saved queries"
-              icon={FileCode2}
-              href="/sql"
-              empty="No saved queries yet"
-              newHref="/sql"
-              items={saved.data?.items.slice(0, 5).map((q) => ({
-                id: q.id,
-                href: `/sql?saved=${q.id}`,
-                name: q.name,
-                meta: formatRelative(q.updated_at),
-              }))}
-            />
           </div>
         </div>
       </div>
@@ -234,19 +235,19 @@ function ShortList({
   );
 }
 
-function Stat({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
-  const inner = (
-    <>
-      <p className="text-xs text-muted">{label}</p>
-      <p className="tabular mt-1 text-xl font-semibold tracking-tight">{value}</p>
-      {sub ? <p className="truncate text-[11px] text-subtle">{sub}</p> : null}
-    </>
-  );
-  return href ? (
-    <Link href={href} className="block">
-      <Card className="h-full px-4 py-3 transition-colors hover:border-border-strong">{inner}</Card>
+function Stat({ icon: Icon, label, value, sub, href }: { icon: typeof Activity; label: string; value: string; sub?: string; href: string }) {
+  return (
+    <Link href={href} className="group block rounded-xl">
+      <Card className="flex h-full items-start gap-3 px-4 py-3.5 transition-[border-color,box-shadow] group-hover:border-border-strong group-hover:shadow-md">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+          <Icon className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted">{label}</p>
+          <p className="tabular mt-0.5 text-2xl leading-tight font-semibold tracking-tight">{value}</p>
+          <p className="truncate text-[11px] text-subtle">{sub ?? "\u00a0"}</p>
+        </div>
+      </Card>
     </Link>
-  ) : (
-    <Card className="h-full px-4 py-3">{inner}</Card>
   );
 }
