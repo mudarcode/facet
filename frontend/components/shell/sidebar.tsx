@@ -16,8 +16,14 @@ const NAV = [
 function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 px-2 py-1" aria-label="Facet home">
-      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-        <rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)" />
+      <svg viewBox="0 0 24 24" className="size-6 drop-shadow-[0_1px_1px_rgb(16_24_40/0.12)]" aria-hidden>
+        <defs>
+          <linearGradient id="facet-logo" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="color-mix(in srgb, var(--accent) 82%, white)" />
+            <stop offset="1" stopColor="var(--accent)" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#facet-logo)" />
         <path d="M7 16.5V12M12 16.5V7.5M17 16.5v-6" stroke="var(--accent-fg)" strokeWidth="2.2" strokeLinecap="round" />
       </svg>
       <span className="text-[15px] font-semibold tracking-tight">Facet</span>
@@ -49,10 +55,10 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] text-muted hover:bg-surface-2 hover:text-fg"
+      className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-muted hover:bg-surface-3/60 hover:text-fg"
       aria-label="Toggle colour theme"
     >
-      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      {theme === "dark" ? <Sun className="size-4 text-subtle" /> : <Moon className="size-4 text-subtle" />}
       {theme === "dark" ? "Light mode" : "Dark mode"}
     </button>
   );
@@ -79,11 +85,13 @@ export function Sidebar() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors",
-              active ? "bg-surface-2 text-fg shadow-[inset_0_0_0_1px_var(--border)]" : "text-muted hover:bg-surface-2 hover:text-fg",
+              "relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors",
+              active
+                ? "bg-surface text-fg shadow-[0_0_0_1px_var(--border),var(--shadow-sm)] before:absolute before:top-2 before:bottom-2 before:-left-2 before:w-[3px] before:rounded-r-full before:bg-accent"
+                : "text-muted hover:bg-surface-3/60 hover:text-fg",
             )}
           >
-            <Icon className={cn("size-4", active ? "text-accent" : "")} />
+            <Icon className={cn("size-4", active ? "text-accent" : "text-subtle")} />
             {label}
           </Link>
         );
@@ -98,10 +106,10 @@ export function Sidebar() {
         aria-current={isActive("/settings") ? "page" : undefined}
         className={cn(
           "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium",
-          isActive("/settings") ? "bg-surface-2 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
+          isActive("/settings") ? "bg-surface text-fg shadow-[0_0_0_1px_var(--border),var(--shadow-sm)]" : "text-muted hover:bg-surface-3/60 hover:text-fg",
         )}
       >
-        <Settings className="size-4" /> Settings &amp; help
+        <Settings className="size-4 text-subtle" /> Settings &amp; help
       </Link>
       <ThemeToggle />
     </div>
@@ -119,17 +127,17 @@ export function Sidebar() {
       {open ? <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={() => setOpen(false)} /> : null}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-56 shrink-0 flex-col border-r border-border bg-surface transition-transform md:static md:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-56 shrink-0 flex-col border-r border-border bg-sidebar transition-transform md:static md:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-14 items-center justify-between px-2">
+        <div className="flex h-16 items-center justify-between px-3">
           <Logo />
           <button className="rounded-md p-1 text-muted md:hidden" onClick={() => setOpen(false)} aria-label="Close navigation">
             <X className="size-4" />
           </button>
         </div>
-        <div className="px-4 pt-2 pb-1.5 text-[11px] font-medium tracking-wide text-subtle uppercase">Workspace</div>
+        <div className="px-4 pt-1 pb-2 text-[11px] font-medium tracking-wider text-subtle uppercase">Workspace</div>
         {nav}
         {footer}
       </aside>
