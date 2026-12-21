@@ -13,7 +13,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-surface-2", className)} />;
+  return <div className={cn("animate-pulse rounded-md bg-surface-3/70", className)} />;
 }
 
 export function EmptyState({
@@ -68,7 +68,7 @@ export function ProgressBar({ value, indeterminate, className }: { value?: numbe
       {indeterminate ? (
         <div className="animate-indeterminate absolute inset-y-0 w-2/5 rounded-full bg-accent" />
       ) : (
-        <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.max(2, (value ?? 0) * 100)}%` }} />
+        <div className="h-full rounded-full bg-accent origin-left w-full transition-transform duration-300 ease-out" style={{ transform: `scaleX(${Math.max(0.02, value ?? 0)})` }} />
       )}
     </div>
   );

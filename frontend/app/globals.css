@@ -113,6 +113,9 @@
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-card: var(--shadow-card);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
@@ -130,10 +133,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-*:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 ::selection {
@@ -202,9 +206,131 @@ body {
   animation: indeterminate 1.2s ease-in-out infinite;
 }
 
+/*
+ * Motion. Everything answers an action or explains a change, stays under 300ms and exits
+ * faster than it enters. The --motion-* values carry all movement, so reduced motion only
+ * has to neutralise them: fades and colour changes stay.
+ */
+:root {
+  --motion-scale: 0.97;
+  --motion-blur: 3px;
+  --motion-mask: 100%;
+  --motion-mask-opacity: 1;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes grow-in {
+  from { opacity: 0; scale: var(--motion-scale); }
+}
+@keyframes shrink-out {
+  to { opacity: 0; scale: var(--motion-scale); }
+}
+
+.motion-overlay[data-state="open"] { animation: fade-in 200ms var(--ease-out); }
+.motion-overlay[data-state="closed"] { animation: fade-out 140ms var(--ease-out) forwards; }
+.motion-dialog[data-state="open"] { animation: grow-in 220ms var(--ease-out); }
+.motion-dialog[data-state="closed"] { animation: shrink-out 140ms var(--ease-out) forwards; pointer-events: none; }
+
+/* Menus and tooltips grow out of whatever opened them. */
+.motion-popover { transform-origin: var(--radix-dropdown-menu-content-transform-origin); }
+.motion-popover[data-state="open"] { animation: grow-in 160ms var(--ease-out); }
+.motion-popover[data-state="closed"] { animation: shrink-out 100ms var(--ease-out) forwards; pointer-events: none; }
+.motion-tooltip { transform-origin: var(--radix-tooltip-content-transform-origin); }
+/* Only the first tooltip animates; moving along a toolbar shows the next one instantly. */
+.motion-tooltip[data-state="delayed-open"] { animation: grow-in 125ms var(--ease-out); }
+
+.tab-indicator { transition: transform 200ms var(--ease-out); }
+.nav-indicator {
+  animation: fade-in 150ms var(--ease-out);
+  transition: transform 200ms var(--ease-out);
+}
+/* Keyboard users repeat these constantly, so the indicator moves with the key press. */
+[role="tablist"]:has(:focus-visible) > .tab-indicator,
+nav:has(:focus-visible) > .nav-indicator { transition: none; }
+
+/* Icon crossfade. The spinner waits 120ms, so fast responses never flash it. */
+.icon-swap-item {
+  opacity: 0;
+  scale: 0.8;
+  filter: blur(var(--motion-blur));
+  transition: opacity 160ms ease, scale 160ms var(--ease-out), filter 160ms ease;
+}
+.icon-swap-item[data-active] {
+  opacity: 1;
+  scale: 1;
+  filter: none;
+}
+.icon-swap-item:not([data-active]) > .animate-spin { animation-play-state: paused; }
+[data-loading] .icon-swap-item { transition-delay: 120ms; }
+
+/* One ring, once, on the thing that just changed. */
+.pulse-confirm::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: pulse-confirm 600ms var(--ease-out) forwards;
+}
+@keyframes pulse-confirm {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  to { box-shadow: 0 0 0 8px transparent; }
+}
+
+/* Mask reveals: charts draw along their x-axis, disclosures open downwards. */
+.reveal-x { animation: reveal-x 280ms var(--ease-out); }
+.reveal-y { animation: reveal-y 180ms var(--ease-out); }
+@keyframes reveal-x {
+  from { clip-path: inset(0 var(--motion-mask) 0 0); opacity: var(--motion-mask-opacity); }
+  to { clip-path: inset(0); }
+}
+@keyframes reveal-y {
+  from { clip-path: inset(0 0 var(--motion-mask) 0); opacity: 0; }
+  to { clip-path: inset(0); }
+}
+
+/* Shared elements: a chart or dashboard card expands into its own page. */
+::view-transition-group(.expand) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(.expand) {
+  overflow: clip;
+  border-radius: 12px;
+}
+::view-transition-old(.expand),
+::view-transition-new(.expand) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  animation-duration: 180ms;
+}
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 160ms; }
+
+@keyframes pulse {
+  50% { opacity: 0.5; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  :root {
+    --motion-scale: 1;
+    --motion-blur: 0px;
+    --motion-mask: 0%;
+    --motion-mask-opacity: 0;
   }
+  *, *::before, *::after {
+    transition-property: opacity, color, background-color, border-color !important;
+    scroll-behavior: auto !important;
+  }
+  .icon-swap-item { scale: 1; }
+  .animate-spin, .animate-indeterminate { animation: pulse 1.6s ease-in-out infinite; }
+  .animate-indeterminate { width: 100%; }
+  .pulse-confirm::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); animation: fade-out 900ms ease forwards; }
+  ::view-transition-group(*) { animation: none; }
 }

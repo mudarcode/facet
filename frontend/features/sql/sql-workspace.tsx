@@ -10,6 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import type { QueryResult } from "@/lib/types";
 import { useDatasets } from "@/features/datasets/hooks";
 import { SqlEditor } from "./sql-editor";
+import { useSplit } from "./split-handle";
 import { ResultsPanel, type RunState } from "./results-panel";
 import { SidePanel } from "./side-panel";
 import { SqlToolbarExtras } from "./toolbar-extras";
@@ -62,7 +63,7 @@ export function SqlWorkspace() {
     }
   }
   const [lastSql, setLastSql] = useState("");
-  const [editorHeight, setEditorHeight] = useState(260);
+  const { paneProps, handleProps } = useSplit();
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -87,7 +88,7 @@ export function SqlWorkspace() {
       if (!q) return;
       setLastSql(q);
       setPlan(null);
-      setState((s) => ({ status: "running", previous: s.status === "success" && offset !== 0 ? s.result : undefined }));
+      setState((s) => ({ status: "running", previous: s.status === "success" ? s.result : s.status === "running" ? s.previous : undefined }));
       const started = performance.now();
       try {
         const result: QueryResult = await api.execute(q, offset, PAGE, {
@@ -111,19 +112,6 @@ export function SqlWorkspace() {
 
   const runCurrent = useCallback(() => void run(0), [run]);
 
-  // Drag handle between editor and results.
-  const onDrag = (e: React.PointerEvent) => {
-    const startY = e.clientY;
-    const startH = editorHeight;
-    const move = (ev: PointerEvent) => setEditorHeight(Math.min(600, Math.max(120, startH + ev.clientY - startY)));
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  };
-
   return (
     <>
       <PageHeader
@@ -139,13 +127,13 @@ export function SqlWorkspace() {
               lastSql={lastSql}
             />
             <Tooltip content="Show the DuckDB query plan">
-              <Button variant="outline" onClick={() => explain.mutate()} loading={explain.isPending}>
-                <ListTree /> Explain
+              <Button variant="outline" onClick={() => explain.mutate()} loading={explain.isPending} icon={<ListTree />}>
+                Explain
               </Button>
             </Tooltip>
             <Tooltip content="Run (Ctrl/⌘ + Enter)">
-              <Button variant="primary" onClick={runCurrent} loading={state.status === "running"} data-testid="run-query">
-                <Play /> Run
+              <Button variant="primary" onClick={runCurrent} loading={state.status === "running"} icon={<Play />} data-testid="run-query">
+                Run
               </Button>
             </Tooltip>
           </>
@@ -162,16 +150,13 @@ export function SqlWorkspace() {
           activeSavedId={savedQueryId}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <div style={{ height: editorHeight }} className="min-h-0 shrink-0 overflow-hidden border-b border-border">
+          <div {...paneProps} className="min-h-0 shrink-0 overflow-hidden border-b border-border data-settling:transition-[height] data-settling:duration-250 data-settling:ease-out">
             <SqlEditor value={sql} onChange={setSql} onRun={runCurrent} schema={schema} />
           </div>
-          <div
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label="Resize editor"
-            onPointerDown={onDrag}
-            className="-mt-1 h-2 shrink-0 cursor-row-resize bg-transparent hover:bg-accent/20"
-          />
+          {/* 16px of grab area around a thin grip, straddling the border. */}
+          <div {...handleProps} className="group relative z-10 -my-2 grid h-4 shrink-0 cursor-row-resize touch-none place-items-center outline-none select-none">
+            <span className="h-1 w-10 rounded-full bg-border-strong transition-[background-color,scale] duration-150 ease-out group-hover:scale-x-125 group-hover:bg-accent group-focus-visible:bg-accent group-focus-visible:ring-3 group-focus-visible:ring-[var(--ring)] group-data-dragging:scale-x-125 group-data-dragging:bg-accent" />
+          </div>
           <ResultsPanel state={state} plan={plan} onPage={(o) => run(o, lastSql)} pageSize={PAGE} onClosePlan={() => setPlan(null)} />
         </div>
       </div>

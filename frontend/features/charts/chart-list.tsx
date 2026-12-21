@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SharedElement } from "@/components/shared-element";
 import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/feedback";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -52,7 +53,7 @@ export function ChartList() {
         <div className="mx-auto max-w-6xl p-5">
           {charts.error ? <ErrorBanner message={(charts.error as Error).message} /> : null}
           {charts.isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-64" />
               ))}
@@ -71,41 +72,43 @@ export function ChartList() {
               />
             </Card>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="chart-list">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="chart-list">
               {charts.data?.map((c) => (
                 <li key={c.id}>
-                  <Card className="flex h-72 flex-col overflow-hidden">
-                    <div className="flex items-start justify-between gap-2 border-b border-border/70 px-4 py-2.5">
-                      <div className="min-w-0">
-                        <Link href={`/charts/${c.id}`} className="block truncate text-sm font-medium hover:text-accent">
-                          {c.name}
-                        </Link>
-                        <p className="truncate text-xs text-subtle">
-                          {c.spec.type} · {c.source_name ?? "unknown source"} · {formatRelative(c.updated_at)}
-                        </p>
+                  <SharedElement name={`chart-${c.id}`}>
+                    <Card className="group flex h-72 flex-col overflow-hidden transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md">
+                      <div className="relative flex items-start justify-between gap-2 border-b border-border/70 px-4 py-2.5">
+                        <div className="min-w-0">
+                          <Link href={`/charts/${c.id}`} className="block truncate text-sm font-medium after:absolute after:inset-0 hover:text-accent">
+                            {c.name}
+                          </Link>
+                          <p className="truncate text-xs text-subtle">
+                            {c.spec.type} · {c.source_name ?? "unknown source"} · {formatRelative(c.updated_at)}
+                          </p>
+                        </div>
+                        <Menu>
+                          <MenuTrigger asChild>
+                            <Button variant="ghost" size="icon-sm" className="z-10" aria-label={`Actions for ${c.name}`}>
+                              <MoreHorizontal />
+                            </Button>
+                          </MenuTrigger>
+                          <MenuContent>
+                            <MenuItem asChild>
+                              <Link href={`/charts/${c.id}`}>
+                                <Pencil /> Edit
+                              </Link>
+                            </MenuItem>
+                            <MenuItem danger onSelect={() => setToDelete(c)}>
+                              <Trash2 /> Delete
+                            </MenuItem>
+                          </MenuContent>
+                        </Menu>
                       </div>
-                      <Menu>
-                        <MenuTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${c.name}`}>
-                            <MoreHorizontal />
-                          </Button>
-                        </MenuTrigger>
-                        <MenuContent>
-                          <MenuItem asChild>
-                            <Link href={`/charts/${c.id}`}>
-                              <Pencil /> Edit
-                            </Link>
-                          </MenuItem>
-                          <MenuItem danger onSelect={() => setToDelete(c)}>
-                            <Trash2 /> Delete
-                          </MenuItem>
-                        </MenuContent>
-                      </Menu>
-                    </div>
-                    <div className="min-h-0 flex-1 p-3">
-                      <SavedChartBody chart={c} />
-                    </div>
-                  </Card>
+                      <div className="min-h-0 flex-1 p-3">
+                        <SavedChartBody chart={c} />
+                      </div>
+                    </Card>
+                  </SharedElement>
                 </li>
               ))}
             </ul>

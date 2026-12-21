@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, Columns3, Gauge, Info, Pencil, SquareTerminal, Table2, Trash2, Wand2 } from "lucide-react";
+import { BarChart3, Columns3, Gauge, Info, MoreHorizontal, Pencil, SquareTerminal, Table2, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorBanner, ProgressBar, Skeleton } from "@/components/ui/feedback";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useDataset, useDeleteDataset, useJob } from "../hooks";
@@ -75,23 +76,33 @@ export function DatasetDetail({ id }: { id: string }) {
         description={<span className="font-mono">{ds.sql_name}</span>}
         actions={
           <>
-            <Button variant="ghost" size="icon" aria-label="Edit dataset" onClick={() => setRenaming(true)}>
-              <Pencil />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Delete dataset" onClick={() => setDeleting(true)}>
-              <Trash2 />
-            </Button>
             {ready ? (
               <>
                 <ExportMenu source={{ kind: "dataset", dataset_id: ds.id }} />
                 <Link href={`/charts/new?dataset=${ds.id}`} className={buttonClasses({ variant: "outline" })}>
-                  <BarChart3 /> Chart
+                  <BarChart3 /> <span className="max-sm:sr-only">Chart</span>
                 </Link>
                 <Link href={`/sql?dataset=${ds.sql_name}`} className={buttonClasses({ variant: "primary" })}>
                   <SquareTerminal /> Query
                 </Link>
               </>
             ) : null}
+            <Menu>
+              <MenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Dataset actions">
+                  <MoreHorizontal />
+                </Button>
+              </MenuTrigger>
+              <MenuContent>
+                <MenuItem onSelect={() => setRenaming(true)}>
+                  <Pencil /> Edit details
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem danger onSelect={() => setDeleting(true)}>
+                  <Trash2 /> Delete dataset
+                </MenuItem>
+              </MenuContent>
+            </Menu>
           </>
         }
       />

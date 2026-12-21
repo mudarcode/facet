@@ -89,7 +89,7 @@ export function HomeView() {
             <Stat icon={LayoutDashboard} label="Dashboards" value={formatCompact(s?.dashboards ?? null)} href="/dashboards" />
           </div>
 
-          <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-5">
               <Card>
                 <CardHeader>
@@ -101,7 +101,7 @@ export function HomeView() {
                 <DatasetList onUpload={() => setUploadOpen(true)} limit={8} />
               </Card>
 
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <ShortList
                 title="Dashboards"
                 icon={LayoutDashboard}

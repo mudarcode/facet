@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, Database, Home, LayoutDashboard, Moon, Settings, SquareTerminal, Sun, Menu as MenuIcon, X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
+import { IconSwap } from "@/components/ui/icon-swap";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -55,10 +56,10 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-muted hover:bg-surface-3/60 hover:text-fg"
+      className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-muted transition-colors hover:bg-surface-3/60 hover:text-fg"
       aria-label="Toggle colour theme"
     >
-      {theme === "dark" ? <Sun className="size-4 text-subtle" /> : <Moon className="size-4 text-subtle" />}
+      <IconSwap className="text-subtle" active={theme === "dark" ? "sun" : "moon"} icons={{ sun: <Sun className="size-4" />, moon: <Moon className="size-4" /> }} />
       {theme === "dark" ? "Light mode" : "Dark mode"}
     </button>
   );
@@ -75,8 +76,18 @@ export function Sidebar() {
   }
   const isActive = (href: string, exact?: boolean) => (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
 
+  const activeIndex = NAV.findIndex((n) => isActive(n.href, n.exact));
+
   const nav = (
-    <nav className="flex flex-1 flex-col gap-0.5 px-2" aria-label="Main">
+    <nav className="relative flex flex-1 flex-col gap-0.5 px-2" aria-label="Main">
+      {activeIndex >= 0 ? (
+        <span
+          aria-hidden
+          className="nav-indicator absolute inset-x-2 top-0 h-8 rounded-md bg-surface shadow-[0_0_0_1px_var(--border),var(--shadow-sm)]"
+          // One row is h-8 plus gap-0.5.
+          style={{ transform: `translateY(${activeIndex * 34}px)` }}
+        />
+      ) : null}
       {NAV.map(({ href, label, icon: Icon, exact }) => {
         const active = isActive(href, exact);
         return (
@@ -87,7 +98,7 @@ export function Sidebar() {
             className={cn(
               "relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors",
               active
-                ? "bg-surface text-fg shadow-[0_0_0_1px_var(--border),var(--shadow-sm)] before:absolute before:top-2 before:bottom-2 before:-left-2 before:w-[3px] before:rounded-r-full before:bg-accent"
+                ? "text-fg"
                 : "text-muted hover:bg-surface-3/60 hover:text-fg",
             )}
           >
@@ -118,26 +129,29 @@ export function Sidebar() {
   return (
     <>
       <button
-        className="fixed top-2.5 left-2.5 z-40 rounded-md border border-border bg-surface p-1.5 shadow-sm md:hidden"
+        className="fixed top-2.5 left-2.5 z-40 grid size-9 place-items-center rounded-md border border-border bg-surface shadow-sm transition-[scale] active:scale-[0.94] md:hidden"
         onClick={() => setOpen(true)}
         aria-label="Open navigation"
       >
         <MenuIcon className="size-4" />
       </button>
-      {open ? <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={() => setOpen(false)} /> : null}
+      <div
+        aria-hidden
+        className={cn("fixed inset-0 z-40 bg-black/40 transition-opacity duration-200 md:hidden", open ? "opacity-100" : "pointer-events-none opacity-0")}
+        onClick={() => setOpen(false)}
+      />
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-56 shrink-0 flex-col border-r border-border bg-sidebar transition-transform md:static md:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-0 left-0 z-50 flex w-56 shrink-0 flex-col border-r border-border bg-sidebar transition-[translate,visibility] ease-drawer md:visible md:static md:translate-x-0",
+          open ? "translate-x-0 duration-300" : "invisible -translate-x-full duration-200",
         )}
       >
         <div className="flex h-16 items-center justify-between px-3">
           <Logo />
-          <button className="rounded-md p-1 text-muted md:hidden" onClick={() => setOpen(false)} aria-label="Close navigation">
+          <button className="grid size-9 place-items-center rounded-md text-muted md:hidden" onClick={() => setOpen(false)} aria-label="Close navigation">
             <X className="size-4" />
           </button>
         </div>
-        <div className="px-4 pt-1 pb-2 text-[11px] font-medium tracking-wider text-subtle uppercase">Workspace</div>
         {nav}
         {footer}
       </aside>

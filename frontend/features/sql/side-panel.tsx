@@ -74,7 +74,7 @@ function SavedList({ onOpen, activeId }: { onOpen: (sql: string, id: string) => 
             <p className="mt-0.5 text-[10.5px] text-subtle">updated {formatRelative(s.updated_at)}</p>
           </button>
           <button
-            className="absolute top-2 right-2 hidden rounded p-1 text-subtle group-hover:block hover:bg-danger-soft hover:text-danger"
+            className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-md bg-surface text-subtle opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 hover:bg-danger-soft hover:text-danger focus-visible:opacity-100"
             aria-label={`Delete ${s.name}`}
             onClick={() => del.mutate(s.id)}
           >
@@ -124,12 +124,12 @@ export function SchemaTree({ datasets, onInsert }: { datasets: Dataset[]; onInse
         <li key={d.id}>
           <div className="group flex items-center gap-1 px-1.5">
             <button
-              className="rounded p-0.5 text-subtle hover:text-fg"
+              className="relative rounded p-0.5 text-subtle after:absolute after:-inset-1 hover:text-fg"
               aria-label={open[d.id] ? `Collapse ${d.sql_name}` : `Expand ${d.sql_name}`}
               aria-expanded={!!open[d.id]}
               onClick={() => setOpen((o) => ({ ...o, [d.id]: !o[d.id] }))}
             >
-              <ChevronRight className={cn("size-3.5 transition-transform", open[d.id] && "rotate-90")} />
+              <ChevronRight className={cn("size-3.5 transition-transform duration-150 ease-out", open[d.id] && "rotate-90")} />
             </button>
             <button
               className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left text-[12.5px] hover:bg-surface-2"
@@ -142,7 +142,7 @@ export function SchemaTree({ datasets, onInsert }: { datasets: Dataset[]; onInse
             </button>
           </div>
           {open[d.id] ? (
-            <ul className="mb-1 ml-6 border-l border-border pl-1">
+            <ul className="reveal-y mb-1 ml-6 border-l border-border pl-1">
               {(d.current_version?.columns ?? []).map((c) => (
                 <li key={c.name}>
                   <button

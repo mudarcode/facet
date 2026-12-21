@@ -67,9 +67,9 @@ export function DatasetList({ onUpload, limit, filter = "" }: { onUpload: () => 
           </thead>
           <tbody>
             {items.map((d) => (
-              <tr key={d.id} className="group border-b border-border last:border-0 hover:bg-surface-2/60">
+              <tr key={d.id} className="group relative border-b border-border last:border-0 hover:bg-surface-2/60">
                 <td className="px-4 py-2.5">
-                  <Link href={`/datasets/${d.id}`} className="flex items-center gap-2.5 outline-none">
+                  <Link href={`/datasets/${d.id}`} className="flex items-center gap-2.5 after:absolute after:inset-0">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-muted">
                       <FileSpreadsheet className="size-3.5" />
                     </span>
@@ -89,7 +89,7 @@ export function DatasetList({ onUpload, limit, filter = "" }: { onUpload: () => 
                 <td className="px-2 py-2.5">
                   <Menu>
                     <MenuTrigger asChild>
-                      <Button size="icon-sm" variant="ghost" aria-label={`Actions for ${d.name}`}>
+                      <Button size="icon-sm" variant="ghost" className="z-10" aria-label={`Actions for ${d.name}`}>
                         <MoreHorizontal />
                       </Button>
                     </MenuTrigger>

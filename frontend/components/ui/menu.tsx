@@ -9,7 +9,7 @@ export const MenuTrigger = M.Trigger;
 export function MenuContent({ children, align = "end" }: { children: ReactNode; align?: "start" | "end" }) {
   return (
     <M.Portal>
-      <M.Content align={align} sideOffset={4} className="z-50 min-w-40 rounded-lg border border-border bg-surface p-1 shadow-md">
+      <M.Content align={align} sideOffset={4} className="motion-popover z-50 min-w-40 rounded-lg border border-border bg-surface p-1 shadow-md">
         {children}
       </M.Content>
     </M.Portal>
