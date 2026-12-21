@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SharedElement } from "@/components/shared-element";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/input";
@@ -48,7 +49,7 @@ export function DashboardList() {
         <div className="mx-auto max-w-6xl p-5">
           {dashboards.error ? <ErrorBanner message={(dashboards.error as Error).message} /> : null}
           {dashboards.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-28" />
               ))}
@@ -67,21 +68,23 @@ export function DashboardList() {
               />
             </Card>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="dashboard-list">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="dashboard-list">
               {dashboards.data?.items.map((d) => (
                 <li key={d.id}>
                   <Link href={`/dashboards/${d.id}`} className="block h-full">
-                    <Card className="h-full p-4 transition-colors hover:border-border-strong">
-                      <div className="flex items-center gap-2">
-                        <LayoutDashboard className="size-4 text-accent" />
-                        <span className="truncate text-sm font-medium">{d.name}</span>
-                      </div>
-                      {d.description ? <p className="mt-1 line-clamp-2 text-xs text-muted">{d.description}</p> : null}
-                      <p className="mt-3 text-xs text-subtle">
-                        {d.layout.length} {d.layout.length === 1 ? "chart" : "charts"}
-                        {d.filters.length ? ` · ${d.filters.length} filter${d.filters.length === 1 ? "" : "s"}` : ""} · updated {formatRelative(d.updated_at)}
-                      </p>
-                    </Card>
+                    <SharedElement name={`dashboard-${d.id}`}>
+                      <Card className="h-full p-4 transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md">
+                        <div className="flex items-center gap-2">
+                          <LayoutDashboard className="size-4 text-accent" />
+                          <span className="truncate text-sm font-medium">{d.name}</span>
+                        </div>
+                        {d.description ? <p className="mt-1 line-clamp-2 text-xs text-muted">{d.description}</p> : null}
+                        <p className="mt-3 text-xs text-subtle">
+                          {d.layout.length} {d.layout.length === 1 ? "chart" : "charts"}
+                          {d.filters.length ? ` · ${d.filters.length} filter${d.filters.length === 1 ? "" : "s"}` : ""} · updated {formatRelative(d.updated_at)}
+                        </p>
+                      </Card>
+                    </SharedElement>
                   </Link>
                 </li>
               ))}

@@ -137,7 +137,7 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 <span className="text-[13px] font-medium">{file.name}</span>
                 <span className="text-xs text-muted">{formatBytes(file.size)}</span>
                 <button
-                  className="rounded p-0.5 text-subtle hover:text-fg"
+                  className="relative rounded p-0.5 text-subtle after:absolute after:-inset-2 hover:text-fg"
                   aria-label="Remove file"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -172,10 +172,10 @@ export function UploadDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           {isCsv ? (
             <div>
               <button className="flex items-center gap-1 text-xs font-medium text-muted hover:text-fg" onClick={() => setShowAdvanced((s) => !s)}>
-                <ChevronDown className={cn("size-3.5 transition-transform", showAdvanced && "rotate-180")} /> CSV options
+                <ChevronDown className={cn("size-3.5 transition-transform duration-150 ease-out", showAdvanced && "rotate-180")} /> CSV options
               </button>
               {showAdvanced ? (
-                <div className="mt-3 grid grid-cols-3 gap-3">
+                <div className="reveal-y mt-3 grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="opt-delim">Delimiter</Label>
                     <NativeSelect id="opt-delim" value={opts.delimiter ?? ""} onChange={(e) => setOpts({ ...opts, delimiter: e.target.value || null })}>

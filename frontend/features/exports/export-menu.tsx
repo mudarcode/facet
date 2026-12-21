@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { absoluteUrl, api } from "@/lib/api";
+import { useConfirmed } from "@/lib/use-confirmed";
 import { formatBytes, formatNumber } from "@/lib/format";
 import type { ExportRecord, ExportSource } from "@/lib/types";
 
@@ -32,6 +33,7 @@ export async function runExport(source: ExportSource, format: "csv" | "parquet")
 
 export function ExportMenu({ source, size = "md", label = "Export" }: { source: ExportSource; size?: "sm" | "md"; label?: string }) {
   const [busy, setBusy] = useState(false);
+  const [exported, confirmExported] = useConfirmed();
 
   const go = async (format: "csv" | "parquet") => {
     setBusy(true);
@@ -42,6 +44,7 @@ export function ExportMenu({ source, size = "md", label = "Export" }: { source: 
         id,
         description: `${rec.filename} · ${formatBytes(rec.bytes)}`,
       });
+      confirmExported();
     } catch (e) {
       toast.error((e as Error).message, { id });
     } finally {
@@ -52,8 +55,8 @@ export function ExportMenu({ source, size = "md", label = "Export" }: { source: 
   return (
     <Menu>
       <MenuTrigger asChild>
-        <Button variant={label ? "outline" : "ghost"} size={size} loading={busy} aria-label={label ? undefined : "Export data"} data-testid="export-menu">
-          {busy ? null : <Download />} {label} <ChevronDown className="opacity-60" />
+        <Button variant={label ? "outline" : "ghost"} size={size} icon={<Download />} loading={busy} confirmed={exported} aria-label={label ? undefined : "Export data"} data-testid="export-menu">
+          {label} <ChevronDown className="opacity-60" />
         </Button>
       </MenuTrigger>
       <MenuContent>

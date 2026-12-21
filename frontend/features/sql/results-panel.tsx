@@ -48,8 +48,9 @@ export function ResultsPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col" aria-live="polite">
       <StatusBar state={state} onPage={onPage} pageSize={pageSize} />
-      {state.status === "running" ? <ProgressBar indeterminate className="h-0.5 rounded-none" /> : null}
-      <div className={cn("min-h-0 flex-1", state.status === "running" && "opacity-60")}>
+      {/* The last result stays in place, dimmed only if the new one takes a moment. */}
+      <div className={cn("relative min-h-0 flex-1 transition-opacity duration-150", state.status === "running" && "opacity-60 delay-120")}>
+        {state.status === "running" ? <ProgressBar indeterminate className="absolute inset-x-0 top-0 z-20 h-0.5 rounded-none" /> : null}
         {state.status === "error" ? (
           <QueryErrorView error={state.error} />
         ) : result ? (

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,12 +12,16 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { EmptyState, ErrorBanner, Spinner } from "@/components/ui/feedback";
+import { SharedElement } from "@/components/shared-element";
+import { IconSwap } from "@/components/ui/icon-swap";
+import { EmptyState, ErrorBanner, Skeleton, Spinner } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { api, ApiError } from "@/lib/api";
 import { formatRelative } from "@/lib/format";
+import { freshListItem } from "@/lib/query";
+import { useConfirmed } from "@/lib/use-confirmed";
 import type { Chart, ColumnSchema, Condition, Dashboard, LayoutItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SavedChartBody } from "@/features/charts/chart-card";
@@ -37,7 +41,12 @@ function nextPosition(layout: LayoutItem[], w: number): { x: number; y: number }
 }
 
 export function DashboardView({ id }: { id: string }) {
-  const dash = useQuery({ queryKey: ["dashboards", id], queryFn: () => api.dashboard(id) });
+  const qc = useQueryClient();
+  const dash = useQuery({
+    queryKey: ["dashboards", id],
+    queryFn: () => api.dashboard(id),
+    ...freshListItem<{ items: Dashboard[] }, Dashboard>(qc, ["dashboards"], (list) => list.items.find((d) => d.id === id)),
+  });
   if (dash.error)
     return (
       <>
@@ -56,9 +65,14 @@ export function DashboardView({ id }: { id: string }) {
     );
   if (!dash.data)
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <Spinner />
-      </div>
+      <>
+        <PageHeader breadcrumb="Dashboards" title={<Skeleton className="my-0.5 h-5 w-48" />} />
+        <div className="mx-auto grid w-full max-w-[1400px] gap-3 p-6 md:grid-cols-2" role="status" aria-label="Loading dashboard">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-72 rounded-xl" />
+          ))}
+        </div>
+      </>
     );
   return <DashboardEditor key={dash.data.id} dashboard={dash.data} />;
 }
@@ -73,7 +87,9 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshed, confirmRefreshed] = useConfirmed();
+  const [addedId, setAddedId] = useState<string | null>(null);
   const [refreshedAt, setRefreshedAt] = useState(() => new Date().toISOString());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { width, containerRef, mounted } = useContainerWidth({ initialWidth: 1200 });
@@ -102,7 +118,11 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
   const persist = (patch: Partial<Pick<Dashboard, "layout" | "filters" | "name">>) =>
     api
       .updateDashboard(dashboard.id, patch)
-      .then((d) => qc.setQueryData(["dashboards", dashboard.id], d))
+      .then((d) => {
+        qc.setQueryData(["dashboards", dashboard.id], d);
+        // The list seeds this page, so it must never keep an older layout.
+        void qc.invalidateQueries({ queryKey: ["dashboards"], exact: true });
+      })
       .catch((e: unknown) => toast.error(e instanceof ApiError ? e.message : "Could not save dashboard"));
 
   const commitLayout = (next: LayoutItem[]) => {
@@ -130,6 +150,7 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
     const h = c.spec.type === "stat" ? 3 : 7;
     const item: LayoutItem = { i: crypto.randomUUID().slice(0, 8), chart_id: c.id, w, h, ...nextPosition(layout, w) };
     commitLayout([...layout, item]);
+    setAddedId(item.i);
     toast.success(`Added “${c.name}”`);
   };
 
@@ -138,43 +159,62 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
     void persist({ filters: completeConditions(next) });
   };
 
-  const refresh = () => {
-    setRefreshKey((k) => k + 1);
+  const refresh = async () => {
+    setRefreshing(true);
+    await qc.invalidateQueries({ queryKey: ["charts"] });
+    await qc.invalidateQueries({ queryKey: ["chart-data"] });
+    setRefreshing(false);
+    const failed = qc.getQueryCache().findAll({ queryKey: ["chart-data"], type: "active" }).some((q) => q.state.status === "error");
+    if (failed) return;
     setRefreshedAt(new Date().toISOString());
-    qc.invalidateQueries({ queryKey: ["charts"] });
+    confirmRefreshed();
   };
+
+  // Bring a newly added chart into view, where its ring marks what changed.
+  useEffect(() => {
+    if (!addedId) return;
+    const t = setTimeout(() => {
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      containerRef.current?.querySelector(`[data-tile="${addedId}"]`)?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    }, 160);
+    return () => clearTimeout(t);
+  }, [addedId, containerRef]);
 
   const activeFilters = useMemo(() => completeConditions(filters), [filters]);
   const narrow = mounted && width < 640;
 
-  const items = layout.map((item) => {
+  const items = layout.map((item, index) => {
     const c = byId.get(item.chart_id);
+    // A chart can sit on a dashboard twice, but a shared element needs one owner.
+    const firstOfChart = layout.findIndex((x) => x.chart_id === item.chart_id) === index;
     return (
-      <div key={item.i} className="h-full" data-testid="dashboard-tile">
-        <Card className={cn("flex h-full flex-col overflow-hidden", editing && "ring-1 ring-accent/30")}>
-          <div className="flex items-center gap-1.5 border-b border-border/70 py-2 pr-2 pl-4">
-            {editing ? (
-              <span className="drag-handle -ml-1 cursor-grab text-subtle active:cursor-grabbing" aria-label="Drag to move">
-                <GripVertical className="size-4" />
-              </span>
-            ) : null}
-            {c ? (
-              <Link href={`/charts/${c.id}`} className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight hover:text-accent">
-                {c.spec.options?.title || c.name}
-              </Link>
-            ) : (
-              <span className="flex-1 text-[13px] text-muted">Loading…</span>
-            )}
-            {editing ? (
-              <Button variant="ghost" size="icon-sm" aria-label="Remove from dashboard" onClick={() => commitLayout(layout.filter((x) => x.i !== item.i))}>
-                <X />
-              </Button>
-            ) : c ? (
-              <ExportMenu source={{ kind: "chart", chart_id: c.id }} size="sm" label="" />
-            ) : null}
-          </div>
-          <div className="min-h-0 flex-1 px-4 pt-3 pb-3">{c ? <SavedChartBody chart={c} filters={activeFilters} refreshKey={refreshKey} /> : null}</div>
-        </Card>
+      <div key={item.i} className={cn("h-full scroll-my-3 rounded-xl", item.i === addedId && "pulse-confirm")} data-testid="dashboard-tile" data-tile={item.i}>
+        <SharedElement name={firstOfChart ? `chart-${item.chart_id}` : `tile-${item.i}`}>
+          <Card className={cn("flex h-full flex-col overflow-hidden", editing && "ring-1 ring-accent/30")}>
+            <div className="flex items-center gap-1.5 border-b border-border/70 py-2 pr-2 pl-4">
+              {editing ? (
+                <span className="drag-handle -ml-1 cursor-grab text-subtle active:cursor-grabbing" aria-label="Drag to move">
+                  <GripVertical className="size-4" />
+                </span>
+              ) : null}
+              {c ? (
+                <Link href={`/charts/${c.id}`} className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight hover:text-accent">
+                  {c.spec.options?.title || c.name}
+                </Link>
+              ) : (
+                <span className="flex-1 text-[13px] text-muted">Loading…</span>
+              )}
+              {editing ? (
+                <Button variant="ghost" size="icon-sm" aria-label="Remove from dashboard" onClick={() => commitLayout(layout.filter((x) => x.i !== item.i))}>
+                  <X />
+                </Button>
+              ) : c ? (
+                <ExportMenu source={{ kind: "chart", chart_id: c.id }} size="sm" label="" />
+              ) : null}
+            </div>
+            <div className="min-h-0 flex-1 px-4 pt-3 pb-3">{c ? <SavedChartBody chart={c} filters={activeFilters} /> : null}</div>
+          </Card>
+        </SharedElement>
       </div>
     );
   });
@@ -191,21 +231,20 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
         description={dashboard.description || `Refreshed ${formatRelative(refreshedAt)}`}
         actions={
           <>
-            <Button variant="outline" onClick={refresh} data-testid="refresh-dashboard">
-              <RefreshCw /> Refresh
+            <Button variant="outline" onClick={() => void refresh()} icon={<RefreshCw />} loading={refreshing} confirmed={refreshed} data-testid="refresh-dashboard">
+              <span className="max-sm:sr-only">Refresh</span>
             </Button>
             <Button variant="outline" onClick={() => setAdding(true)} data-testid="add-tile">
               <Plus /> Add chart
             </Button>
             <Button variant={editing ? "primary" : "outline"} onClick={() => setEditing((e) => !e)} data-testid="edit-layout">
+              <IconSwap icons={{ edit: <Pencil />, done: <Check /> }} active={editing ? "done" : "edit"} />
               {editing ? (
-                <>
-                  <Check /> Done
-                </>
+                "Done"
               ) : (
-                <>
-                  <Pencil /> Edit layout
-                </>
+                <span>
+                  Edit<span className="max-sm:sr-only"> layout</span>
+                </span>
               )}
             </Button>
             <Menu>
@@ -235,46 +274,48 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
         </div>
         {activeFilters.length ? <p className="mt-1 text-[11px] text-subtle">Applied to every chart whose data has the filtered field.</p> : null}
       </div>
-      <div className="scroll-thin flex-1 overflow-y-auto">
-        <div ref={containerRef} className="mx-auto max-w-[1400px] p-3">
-          {layout.length === 0 ? (
-            <Card className="m-2">
-              <EmptyState
-                icon={<LayoutDashboard />}
-                title="This dashboard is empty"
-                description="Add saved charts, then drag and resize them. The layout is saved automatically."
-                action={
-                  <Button variant="primary" onClick={() => setAdding(true)}>
-                    <Plus /> Add chart
-                  </Button>
-                }
-              />
-            </Card>
-          ) : narrow ? (
-            <div className="space-y-3">
-              {[...layout]
-                .sort((a, b) => a.y - b.y || a.x - b.x)
-                .map((item) => (
-                  <div key={item.i} style={{ height: Math.max(220, item.h * ROW_H) }}>
-                    {items.find((el) => el.key === item.i)}
-                  </div>
-                ))}
-            </div>
-          ) : mounted ? (
-            <ReactGridLayout
-              width={width - 24}
-              layout={layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h, minW: 2, minH: 3 }))}
-              gridConfig={{ cols: COLS, rowHeight: ROW_H, margin: [12, 12] }}
-              dragConfig={{ enabled: editing, handle: ".drag-handle" }}
-              resizeConfig={{ enabled: editing }}
-              compactor={verticalCompactor}
-              onLayoutChange={onLayoutChange}
-            >
-              {items}
-            </ReactGridLayout>
-          ) : null}
+      <SharedElement name={`dashboard-${dashboard.id}`}>
+        <div className="scroll-thin flex-1 overflow-y-auto">
+          <div ref={containerRef} className="mx-auto max-w-[1400px] p-3">
+            {layout.length === 0 ? (
+              <Card className="m-2">
+                <EmptyState
+                  icon={<LayoutDashboard />}
+                  title="This dashboard is empty"
+                  description="Add saved charts, then drag and resize them. The layout is saved automatically."
+                  action={
+                    <Button variant="primary" onClick={() => setAdding(true)}>
+                      <Plus /> Add chart
+                    </Button>
+                  }
+                />
+              </Card>
+            ) : narrow ? (
+              <div className="space-y-3">
+                {[...layout]
+                  .sort((a, b) => a.y - b.y || a.x - b.x)
+                  .map((item) => (
+                    <div key={item.i} style={{ height: byId.get(item.chart_id)?.spec.type === "stat" ? 144 : Math.max(220, item.h * ROW_H) }}>
+                      {items.find((el) => el.key === item.i)}
+                    </div>
+                  ))}
+              </div>
+            ) : mounted ? (
+              <ReactGridLayout
+                width={width - 24}
+                layout={layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h, minW: 2, minH: 3 }))}
+                gridConfig={{ cols: COLS, rowHeight: ROW_H, margin: [12, 12] }}
+                dragConfig={{ enabled: editing, handle: ".drag-handle" }}
+                resizeConfig={{ enabled: editing }}
+                compactor={verticalCompactor}
+                onLayoutChange={onLayoutChange}
+              >
+                {items}
+              </ReactGridLayout>
+            ) : null}
+          </div>
         </div>
-      </div>
+      </SharedElement>
 
       <AddChartDialog open={adding} onOpenChange={setAdding} charts={charts.data ?? []} loading={charts.isLoading} onAdd={addChart} />
       <RenameDialog

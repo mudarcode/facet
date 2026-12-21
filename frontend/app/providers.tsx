@@ -21,7 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <Tooltip.Provider>{children}</Tooltip.Provider>
-      <Toaster position="bottom-right" toastOptions={{ className: "!text-[13px] !rounded-lg !border-[var(--border)] !bg-[var(--surface)] !text-[var(--fg)]" }} />
+      <Toaster position="bottom-right" toastOptions={{ classNames: { description: "!text-[var(--fg-muted)]" }, className: "!text-[13px] !rounded-lg !border-[var(--border)] !bg-[var(--surface)] !text-[var(--fg)]" }} />
     </QueryClientProvider>
   );
 }

@@ -7,7 +7,7 @@ export function Tooltip({ content, children, side = "top" }: { content: ReactNod
     <T.Root delayDuration={250}>
       <T.Trigger asChild>{children}</T.Trigger>
       <T.Portal>
-        <T.Content side={side} sideOffset={6} className="z-50 rounded-md bg-fg px-2 py-1 text-[11px] font-medium text-bg shadow-md">
+        <T.Content side={side} sideOffset={6} className="motion-tooltip z-50 rounded-md bg-fg px-2 py-1 text-[11px] font-medium text-bg shadow-md">
           {content}
         </T.Content>
       </T.Portal>

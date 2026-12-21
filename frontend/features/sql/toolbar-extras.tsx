@@ -8,6 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { ErrorBanner } from "@/components/ui/feedback";
 import { api, ApiError } from "@/lib/api";
+import { useConfirmed } from "@/lib/use-confirmed";
 import type { QueryResult } from "@/lib/types";
 import { ExportMenu } from "@/features/exports/export-menu";
 
@@ -29,15 +30,21 @@ export function SqlToolbarExtras({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const [saved, confirmSaved] = useConfirmed();
 
   const saveExisting = async () => {
     if (!savedQueryId) return setOpen(true);
+    setUpdating(true);
     try {
       await api.updateSavedQuery(savedQueryId, { sql });
       qc.invalidateQueries({ queryKey: ["saved-queries"] });
       toast.success("Saved query updated");
+      confirmSaved();
     } catch (e) {
       toast.error((e as Error).message);
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -51,6 +58,7 @@ export function SqlToolbarExtras({
       setOpen(false);
       setName("");
       toast.success(`Saved “${q.name}”`);
+      confirmSaved();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not save");
     } finally {
@@ -61,8 +69,8 @@ export function SqlToolbarExtras({
   return (
     <>
       {lastResult ? <ExportMenu source={{ kind: "query", sql: lastSql }} /> : null}
-      <Button variant="outline" onClick={saveExisting} data-testid="save-query">
-        <Save /> {savedQueryId ? "Save" : "Save as…"}
+      <Button variant="outline" onClick={saveExisting} icon={<Save />} loading={updating} confirmed={saved} data-testid="save-query">
+        {savedQueryId ? "Save" : "Save as…"}
       </Button>
       <Dialog
         open={open}

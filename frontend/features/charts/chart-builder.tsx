@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AreaChart as AreaIcon, BarChart3, ChartLine, ChartScatter, Code2, Hash, Plus, Save, Table2, X, ChartColumnBig } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/page-header";
@@ -13,9 +13,12 @@ import { Input, Label, NativeSelect } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, ApiError } from "@/lib/api";
 import { formatMs, formatNumber, typeKind } from "@/lib/format";
-import type { Agg, Chart, ChartSource, ChartSpec, ChartType, ColumnSchema, Grain, Measure } from "@/lib/types";
+import type { Agg, Chart, ChartData, ChartSource, ChartSpec, ChartType, ColumnSchema, Grain, Measure } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { SharedElement } from "@/components/shared-element";
+import { useConfirmed } from "@/lib/use-confirmed";
 import { ExportMenu } from "@/features/exports/export-menu";
+import { chartDataKey } from "./chart-card";
 import { ChartTable, ChartView } from "./chart-view";
 import { completeConditions, ConditionsEditor } from "./conditions-editor";
 
@@ -120,6 +123,7 @@ export function ChartBuilder({ chart, initialSource }: { chart?: Chart; initialS
   );
   const [spec, setSpec] = useState<ChartSpec>(chart?.spec ?? DEFAULT_SPEC);
   const [saving, setSaving] = useState(false);
+  const [justSaved, confirmSaved] = useConfirmed();
   const [initFor, setInitFor] = useState<string | null>(chart ? sourceKey(source) : null);
 
   const datasets = useQuery({ queryKey: ["datasets"], queryFn: () => api.listDatasets() });
@@ -156,7 +160,8 @@ export function ChartBuilder({ chart, initialSource }: { chart?: Chart; initialS
     queryKey: ["chart-preview", srcKey, debounced],
     queryFn: () => api.chartPreview(source, debounced),
     enabled: !!srcKey && !!cols.data && !notReady,
-    placeholderData: keepPreviousData,
+    // Keep the last chart while the next one loads; a saved chart starts from the copy its card already fetched.
+    placeholderData: (prev: ChartData | undefined) => prev ?? (chart ? qc.getQueryData<ChartData>(chartDataKey(chart)) : undefined),
     retry: false,
   });
   const err = preview.error as ApiError | null;
@@ -168,6 +173,7 @@ export function ChartBuilder({ chart, initialSource }: { chart?: Chart; initialS
       if (chart) {
         await api.updateChart(chart.id, { name: finalName, spec: sendSpec });
         toast.success("Chart saved");
+        confirmSaved();
       } else {
         const c = await api.createChart({ ...source, name: finalName, spec: sendSpec });
         toast.success(`Saved “${c.name}”`);
@@ -195,8 +201,8 @@ export function ChartBuilder({ chart, initialSource }: { chart?: Chart; initialS
         actions={
           <>
             {chart ? <ExportMenu source={{ kind: "chart", chart_id: chart.id }} /> : null}
-            <Button variant="primary" onClick={save} loading={saving} disabled={!srcKey || !!specReady(sendSpec)} data-testid="save-chart">
-              <Save /> Save chart
+            <Button variant="primary" onClick={save} loading={saving} disabled={!srcKey || !!specReady(sendSpec)} icon={<Save />} confirmed={justSaved} data-testid="save-chart">
+              Save chart
             </Button>
           </>
         }
@@ -255,7 +261,7 @@ export function ChartBuilder({ chart, initialSource }: { chart?: Chart; initialS
                       onClick={() => setSpec((s) => retype(s, type, columns))}
                       data-testid={`chart-type-${type}`}
                       className={cn(
-                        "flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-[11px] font-medium transition-colors",
+                        "flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-[11px] font-medium transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97]",
                         spec.type === type ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:bg-surface-2 hover:text-fg",
                       )}
                     >
@@ -489,30 +495,32 @@ export function ChartBuilder({ chart, initialSource }: { chart?: Chart; initialS
                   ) : null}
                 </div>
               </div>
-              <Card className="mt-2 flex min-h-0 flex-1 flex-col p-4">
-                {opts.title ? <h2 className="mb-2 text-sm font-semibold">{opts.title}</h2> : null}
-                {notReady ? (
-                  <div className="flex flex-1 items-center justify-center text-sm text-muted">{notReady}</div>
-                ) : err ? (
-                  <ErrorBanner title="Can't draw this chart" message={err.message} />
-                ) : preview.data ? (
-                  <>
-                    <TabsContent value="chart" className="min-h-0 flex-1" data-testid="chart-canvas">
-                      <ChartView data={preview.data} spec={debounced} />
-                    </TabsContent>
-                    <TabsContent value="table" className="min-h-0 flex-1">
-                      <ChartTable data={preview.data} />
-                    </TabsContent>
-                    <TabsContent value="sql" className="min-h-0 flex-1">
-                      <pre tabIndex={0} aria-label="Generated SQL" className="scroll-thin h-full overflow-auto rounded-md bg-surface-2 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{preview.data.sql}</pre>
-                    </TabsContent>
-                  </>
-                ) : (
-                  <div className="flex flex-1 items-center justify-center">
-                    <Spinner />
-                  </div>
-                )}
-              </Card>
+              <SharedElement name={chart ? `chart-${chart.id}` : "chart-new"}>
+                <Card className="mt-2 flex min-h-0 flex-1 flex-col p-4">
+                  {opts.title ? <h2 className="mb-2 text-sm font-semibold">{opts.title}</h2> : null}
+                  {notReady ? (
+                    <div className="flex flex-1 items-center justify-center text-sm text-muted">{notReady}</div>
+                  ) : err ? (
+                    <ErrorBanner title="Can't draw this chart" message={err.message} />
+                  ) : preview.data ? (
+                    <>
+                      <TabsContent value="chart" className="min-h-0 flex-1" data-testid="chart-canvas">
+                        <ChartView data={preview.data} spec={debounced} />
+                      </TabsContent>
+                      <TabsContent value="table" className="min-h-0 flex-1">
+                        <ChartTable data={preview.data} />
+                      </TabsContent>
+                      <TabsContent value="sql" className="min-h-0 flex-1">
+                        <pre tabIndex={0} aria-label="Generated SQL" className="scroll-thin h-full overflow-auto rounded-md bg-surface-2 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{preview.data.sql}</pre>
+                      </TabsContent>
+                    </>
+                  ) : (
+                    <div className="flex flex-1 items-center justify-center">
+                      <Spinner />
+                    </div>
+                  )}
+                </Card>
+              </SharedElement>
             </Tabs>
           )}
         </section>
