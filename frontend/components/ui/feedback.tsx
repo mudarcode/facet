@@ -30,15 +30,15 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
+    <div className={cn("flex flex-col items-center justify-center px-6 py-16 text-center animate-in", className)}>
       {icon ? (
-        <div className="mb-3 flex size-10 items-center justify-center rounded-xl border border-border bg-surface-2 text-muted [&_svg]:size-5">
+        <div className="mb-4 flex size-11 items-center justify-center rounded-xl border border-border bg-surface-2 text-muted shadow-sm [&_svg]:size-[1.125rem]">
           {icon}
         </div>
       ) : null}
-      <p className="text-sm font-semibold">{title}</p>
-      {description ? <div className="mt-1 max-w-sm text-[13px] text-muted">{description}</div> : null}
-      {action ? <div className="mt-4">{action}</div> : null}
+      <p className="text-sm font-semibold tracking-tight">{title}</p>
+      {description ? <div className="mt-1.5 max-w-sm text-[13px] text-muted leading-relaxed">{description}</div> : null}
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }

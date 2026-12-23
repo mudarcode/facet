@@ -131,13 +131,13 @@ export function Sidebar() {
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-16 items-center justify-between px-3">
+        <div className="flex h-14 items-center justify-between border-b border-border/60 px-3">
           <Logo />
           <button className="rounded-md p-1 text-muted md:hidden" onClick={() => setOpen(false)} aria-label="Close navigation">
             <X className="size-4" />
           </button>
         </div>
-        <div className="px-4 pt-1 pb-2 text-[11px] font-medium tracking-wider text-subtle uppercase">Workspace</div>
+        <div className="px-4 pt-3 pb-1.5 text-[10.5px] font-semibold tracking-widest text-subtle uppercase">Navigate</div>
         {nav}
         {footer}
       </aside>

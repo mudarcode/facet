@@ -226,15 +226,19 @@ function DashboardEditor({ dashboard }: { dashboard: Dashboard }) {
           </>
         }
       />
-      <div className="border-b border-border bg-surface px-6 py-2" data-testid="dashboard-filters">
-        <div className="flex flex-wrap items-start gap-3">
-          <span className="pt-1.5 text-xs font-medium text-muted">Filters</span>
-          <div className="min-w-0 flex-1">
-            <ConditionsEditor compact columns={filterColumns} value={filters} onChange={applyFilters} addLabel="Add dashboard filter" />
+      {(filters.length > 0 || filterColumns.length > 0) ? (
+        <div className="border-b border-border bg-surface px-6 py-2.5" data-testid="dashboard-filters">
+          <div className="flex flex-wrap items-start gap-3">
+            <span className="pt-1.5 text-xs font-medium text-muted">Filters</span>
+            <div className="min-w-0 flex-1">
+              <ConditionsEditor compact columns={filterColumns} value={filters} onChange={applyFilters} addLabel="Add filter" />
+            </div>
           </div>
+          {activeFilters.length > 0 ? (
+            <p className="mt-1 text-[11px] text-subtle">Applied to every chart whose data has the filtered field.</p>
+          ) : null}
         </div>
-        {activeFilters.length ? <p className="mt-1 text-[11px] text-subtle">Applied to every chart whose data has the filtered field.</p> : null}
-      </div>
+      ) : null}
       <div className="scroll-thin flex-1 overflow-y-auto">
         <div ref={containerRef} className="mx-auto max-w-[1400px] p-3">
           {layout.length === 0 ? (
