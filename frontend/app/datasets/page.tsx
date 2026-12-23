@@ -23,7 +23,7 @@ export default function DatasetsPage() {
         }
       />
       <div className="scroll-thin flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl space-y-3 p-5">
+        <div className="mx-auto max-w-6xl space-y-3 p-5 animate-in">
           <div className="relative max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-subtle" />
             <Input className="pl-8" placeholder="Search datasets" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search datasets" />

@@ -26,13 +26,17 @@ function readDraft(): string | null {
   }
 }
 
-const STARTER = "-- Write DuckDB SQL against your datasets.\n-- Ctrl/⌘ + Enter to run.\nSELECT 42 AS answer";
+const STARTER = "-- Write DuckDB SQL against your datasets.\n-- Ctrl / ⌘ + Enter to run.\n\nSELECT 42 AS answer";
 
 /** Initial editor content: ?dataset= deep link > ?sql= > saved draft > starter query. */
 function initialSql(params: URLSearchParams | { get(k: string): string | null }): string {
   const ds = params.get("dataset");
   if (ds) return `SELECT *\nFROM ${ds}\nLIMIT 100`;
-  return params.get("sql") ?? readDraft() ?? STARTER;
+  const sql = params.get("sql");
+  if (sql) return sql;
+  const draft = readDraft();
+  if (draft) return draft;
+  return STARTER;
 }
 
 export function SqlWorkspace() {

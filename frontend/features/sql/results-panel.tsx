@@ -59,7 +59,11 @@ export function ResultsPanel({
             <EmptyState title="Query returned no columns" />
           )
         ) : state.status === "idle" ? (
-          <EmptyState icon={<Database />} title="Run a query to see results" description="Results are paginated server-side; the full result is capped to keep the browser responsive." />
+          <EmptyState
+            icon={<Database />}
+            title="Run a query to see results"
+            description={<>Press <kbd className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px]">⌘ Enter</kbd> to run. Results are paginated; large queries can be exported.</>}
+          />
         ) : null}
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
+import React, { useState } from "react";
 import Link from "next/link";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -8,6 +8,7 @@ import {
   BarChart3,
   Database,
   FileCode2,
+  FlaskConical,
   LayoutDashboard,
   Plus,
   SquareTerminal,
@@ -64,11 +65,13 @@ export function HomeView() {
   const bytes = ready.reduce((a, d) => a + (d.processed_bytes ?? 0), 0);
   const s = summary.data;
 
+  const hasData = (s?.datasets ?? data?.total ?? 0) > 0;
+
   return (
     <>
       <PageHeader
         title="Workspace"
-        description="Your datasets, queries and dashboards"
+        description="Datasets, queries, charts and dashboards"
         actions={
           <>
             <Link href="/sql" className={buttonClasses({ variant: "outline" })}>
@@ -82,16 +85,28 @@ export function HomeView() {
       />
       <div className="scroll-thin flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-5 p-5 md:p-6">
+
+          {hasData ? (
+            <div className="flex items-center gap-2 rounded-lg border border-accent/20 bg-accent-soft px-3.5 py-2.5 text-[13px] animate-in">
+              <FlaskConical className="size-3.5 shrink-0 text-accent" />
+              <span className="text-accent font-medium">Demo workspace</span>
+              <span className="text-muted">— synthetic orders data, 5 000 rows. Explore freely.</span>
+              <Link href="/dashboards" className="ml-auto shrink-0 flex items-center gap-1 text-accent font-medium hover:underline text-xs">
+                Open dashboard <ArrowRight className="size-3" />
+              </Link>
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat icon={Database} label="Datasets" value={formatCompact(s?.datasets ?? data?.total ?? null)} sub={`${formatCompact(rows)} rows · ${formatBytes(bytes)} Parquet`} href="/datasets" />
-            <Stat icon={FileCode2} label="Saved queries" value={formatCompact(s?.saved_queries ?? null)} href="/sql" />
-            <Stat icon={BarChart3} label="Charts" value={formatCompact(s?.charts ?? null)} href="/charts" />
-            <Stat icon={LayoutDashboard} label="Dashboards" value={formatCompact(s?.dashboards ?? null)} href="/dashboards" />
+            <Stat icon={Database} label="Datasets" value={formatCompact(s?.datasets ?? data?.total ?? null)} sub={`${formatCompact(rows)} rows · ${formatBytes(bytes)} Parquet`} href="/datasets" index={0} />
+            <Stat icon={FileCode2} label="Saved queries" value={formatCompact(s?.saved_queries ?? null)} href="/sql" index={1} />
+            <Stat icon={BarChart3} label="Charts" value={formatCompact(s?.charts ?? null)} href="/charts" index={2} />
+            <Stat icon={LayoutDashboard} label="Dashboards" value={formatCompact(s?.dashboards ?? null)} href="/dashboards" index={3} />
           </div>
 
           <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
             <div className="min-w-0 space-y-5">
-              <Card>
+              <Card className="animate-in" style={{ "--stagger-i": "1" } as React.CSSProperties}>
                 <CardHeader>
                   <CardTitle>Dataset library</CardTitle>
                   <Link href="/datasets" className="flex items-center gap-1 text-xs font-medium text-muted hover:text-accent">
@@ -101,36 +116,37 @@ export function HomeView() {
                 <DatasetList onUpload={() => setUploadOpen(true)} limit={8} />
               </Card>
 
-            <div className="grid gap-5 md:grid-cols-2">
-              <ShortList
-                title="Dashboards"
-                icon={LayoutDashboard}
-                href="/dashboards"
-                empty="No dashboards yet"
-                newHref="/dashboards"
-                items={dashboards.data?.items.slice(0, 5).map((d) => ({
-                  id: d.id,
-                  href: `/dashboards/${d.id}`,
-                  name: d.name,
-                  meta: `${d.layout.length} charts · ${formatRelative(d.updated_at)}`,
-                }))}
-              />
-              <ShortList
-                title="Saved queries"
-                icon={FileCode2}
-                href="/sql"
-                empty="No saved queries yet"
-                newHref="/sql"
-                items={saved.data?.items.slice(0, 5).map((q) => ({
-                  id: q.id,
-                  href: `/sql?saved=${q.id}`,
-                  name: q.name,
-                  meta: formatRelative(q.updated_at),
-                }))}
-              />
+              <div className="grid gap-5 md:grid-cols-2">
+                <ShortList
+                  title="Dashboards"
+                  icon={LayoutDashboard}
+                  href="/dashboards"
+                  empty="No dashboards yet"
+                  newHref="/dashboards"
+                  items={dashboards.data?.items.slice(0, 5).map((d) => ({
+                    id: d.id,
+                    href: `/dashboards/${d.id}`,
+                    name: d.name,
+                    meta: `${d.layout.length} charts · ${formatRelative(d.updated_at)}`,
+                  }))}
+                />
+                <ShortList
+                  title="Saved queries"
+                  icon={FileCode2}
+                  href="/sql"
+                  empty="No saved queries yet"
+                  newHref="/sql"
+                  items={saved.data?.items.slice(0, 5).map((q) => ({
+                    id: q.id,
+                    href: `/sql?saved=${q.id}`,
+                    name: q.name,
+                    meta: formatRelative(q.updated_at),
+                  }))}
+                />
+              </div>
             </div>
-            </div>
-            <Card>
+
+            <Card className="animate-in" style={{ "--stagger-i": "2" } as React.CSSProperties}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Activity className="size-4 text-muted" /> Recent activity
@@ -235,10 +251,10 @@ function ShortList({
   );
 }
 
-function Stat({ icon: Icon, label, value, sub, href }: { icon: typeof Activity; label: string; value: string; sub?: string; href: string }) {
+function Stat({ icon: Icon, label, value, sub, href, index = 0 }: { icon: typeof Activity; label: string; value: string; sub?: string; href: string; index?: number }) {
   return (
-    <Link href={href} className="group block rounded-xl">
-      <Card className="flex h-full items-start gap-3 px-4 py-3.5 transition-[border-color,box-shadow] group-hover:border-border-strong group-hover:shadow-md">
+    <Link href={href} className="group block rounded-xl" style={{ "--stagger-i": index } as React.CSSProperties}>
+      <Card className="animate-in flex h-full items-start gap-3 px-4 py-3.5 transition-[border-color,box-shadow,transform] duration-200 group-hover:border-border-strong group-hover:shadow-md group-hover:-translate-y-px">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
           <Icon className="size-4" />
         </span>

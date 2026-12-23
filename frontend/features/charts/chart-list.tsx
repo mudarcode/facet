@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
@@ -72,21 +72,25 @@ export function ChartList() {
             </Card>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="chart-list">
-              {charts.data?.map((c) => (
-                <li key={c.id}>
-                  <Card className="flex h-72 flex-col overflow-hidden">
-                    <div className="flex items-start justify-between gap-2 border-b border-border/70 px-4 py-2.5">
-                      <div className="min-w-0">
-                        <Link href={`/charts/${c.id}`} className="block truncate text-sm font-medium hover:text-accent">
+              {charts.data?.map((c, i) => (
+                <li key={c.id} className="animate-in" style={{ "--stagger-i": i } as React.CSSProperties}>
+                  <Card className="group flex h-72 flex-col overflow-hidden transition-shadow hover:shadow-md">
+                    <div className="flex items-center gap-2 border-b border-border/70 px-4 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/charts/${c.id}`} className="block truncate text-[13px] font-semibold tracking-tight hover:text-accent">
                           {c.name}
                         </Link>
-                        <p className="truncate text-xs text-subtle">
-                          {c.spec.type} · {c.source_name ?? "unknown source"} · {formatRelative(c.updated_at)}
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-subtle">
+                          <span className="capitalize">{c.spec.type}</span>
+                          <span className="text-border-strong">·</span>
+                          <span className="truncate">{c.source_name ?? "unknown source"}</span>
+                          <span className="text-border-strong">·</span>
+                          <span className="shrink-0">{formatRelative(c.updated_at)}</span>
                         </p>
                       </div>
                       <Menu>
                         <MenuTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${c.name}`}>
+                          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${c.name}`} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
                             <MoreHorizontal />
                           </Button>
                         </MenuTrigger>
